@@ -1,0 +1,24 @@
+receivers:
+  docker_stats:
+    endpoint: "unix:///var/run/docker.sock"
+    collection_interval: 15s
+
+processors:
+  batch:
+
+exporters:
+  otlp/openobserve:
+    endpoint: "openobserve:5081"
+    tls:
+      insecure: true     # OpenObserve default deployment uses no TLS
+    headers:
+      Authorization: "Basic cm9vdEBleGFtcGxlLmNvbTpyb290"  # base64("root@example.com:root")
+      stream-name: "docker_stats"
+      organization: "default"
+
+service:
+  pipelines:
+    metrics:
+      receivers: [docker_stats]
+      processors: [batch]
+      exporters: [otlp/openobserve]

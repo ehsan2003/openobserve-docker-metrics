@@ -1,0 +1,35 @@
+services:
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    container_name: openobserve
+    environment:
+      ZO_ROOT_USER_EMAIL: "root@example.com"
+      ZO_ROOT_USER_PASSWORD: "root"
+    ports:
+      - "5080:5080"  # HTTP ingestion + UI
+      - "5081:5081"  # OTLP gRPC ingestion
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  otel-collector:
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    user: "0"
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+    command:
+      - "--config=/etc/otel/otel-config.yaml"
+    volumes:
+      - ./etc:/etc/otel:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - openobserve
+    restart: unless-stopped
+    ports:
+      - "4317:4317"   # OTLP gRPC receiver (optional)
+      - "4318:4318"   # OTLP HTTP receiver (optional)
+
